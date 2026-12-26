@@ -30,11 +30,23 @@ jobs:
         run: |
           python3 -c "import xml.etree.ElementTree as ET; ET.parse('app/src/main/AndroidManifest.xml'); print('Manifest XML is valid')"
 
-      - name: Build APK
-        run: gradle assembleDebug --stacktrace --info
+      - name: Decode signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 --decode > app/ayash-release.jks
+          test -s app/ayash-release.jks
 
-      - name: Upload APK
+      - name: Build Signed Release APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: gradle assembleRelease --stacktrace
+
+      - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: AYASH-PANELS-STORE-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: AYASH-PANELS-STORE-RELEASE-APK
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
