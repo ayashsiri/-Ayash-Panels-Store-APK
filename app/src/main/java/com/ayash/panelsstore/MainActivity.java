@@ -1,3 +1,4 @@
+
 package com.ayash.panelsstore;
 
 import android.app.Activity;
@@ -5,6 +6,7 @@ import android.os.Bundle;
 import android.os.Message;
 import android.content.Intent;
 import android.net.Uri;
+import android.view.MotionEvent;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.webkit.WebChromeClient;
@@ -28,7 +30,17 @@ public class MainActivity extends Activity {
         getWindow().setNavigationBarColor(Color.rgb(5, 12, 27));
         getWindow().getDecorView().setSystemUiVisibility(0);
 
-        webView = new WebView(this);
+        // Block multi-touch gestures
+        webView = new WebView(this) {
+            @Override
+            public boolean dispatchTouchEvent(MotionEvent event) {
+                if (event.getPointerCount() > 1) {
+                    return true;
+                }
+                return super.dispatchTouchEvent(event);
+            }
+        };
+
         setContentView(webView);
 
         WebSettings settings = webView.getSettings();
@@ -38,24 +50,42 @@ public class MainActivity extends Activity {
         settings.setSupportMultipleWindows(true);
         settings.setJavaScriptCanOpenWindowsAutomatically(true);
 
-        // Disable zoom in/out and pinch zoom
+        // Disable zoom completely
         settings.setSupportZoom(false);
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
+        settings.setUseWideViewPort(true);
+        settings.setLoadWithOverviewMode(true);
 
         webView.setWebViewClient(new WebViewClient() {
 
             @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+
+                view.evaluateJavascript(
+                    "(function() {" +
+                    "var meta = document.querySelector('meta[name=viewport]');" +
+                    "if (!meta) {" +
+                    "meta = document.createElement('meta');" +
+                    "meta.name = 'viewport';" +
+                    "document.head.appendChild(meta);" +
+                    "}" +
+                    "meta.content = 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no';" +
+                    "})();",
+                    null
+                );
+            }
+
+            @Override
             public boolean shouldOverrideUrlLoading(
                 WebView view, WebResourceRequest request) {
-
                 return handleUrl(request.getUrl().toString());
             }
 
             @Override
             public boolean shouldOverrideUrlLoading(
                 WebView view, String url) {
-
                 return handleUrl(url);
             }
         });
@@ -76,7 +106,6 @@ public class MainActivity extends Activity {
                     @Override
                     public boolean shouldOverrideUrlLoading(
                         WebView view, WebResourceRequest request) {
-
                         openExternalLink(request.getUrl().toString());
                         return true;
                     }
@@ -84,7 +113,6 @@ public class MainActivity extends Activity {
                     @Override
                     public boolean shouldOverrideUrlLoading(
                         WebView view, String url) {
-
                         openExternalLink(url);
                         return true;
                     }
@@ -146,8 +174,7 @@ public class MainActivity extends Activity {
                 }
             } catch (Exception e) {
                 Toast.makeText(
-                    this,
-                    "Unable to open link",
+                    this, "Unable to open link",
                     Toast.LENGTH_SHORT
                 ).show();
             }
@@ -163,27 +190,22 @@ public class MainActivity extends Activity {
 
         try {
             Intent intent = new Intent(
-                Intent.ACTION_VIEW,
-                Uri.parse(url)
+                Intent.ACTION_VIEW, Uri.parse(url)
             );
-
             startActivity(intent);
 
         } catch (Exception e) {
 
             try {
                 Intent browser = new Intent(
-                    Intent.ACTION_VIEW,
-                    Uri.parse(url)
+                    Intent.ACTION_VIEW, Uri.parse(url)
                 );
-
                 browser.addCategory(Intent.CATEGORY_BROWSABLE);
                 startActivity(browser);
 
             } catch (Exception ex) {
                 Toast.makeText(
-                    this,
-                    "No app available to open this link",
+                    this, "No app available to open this link",
                     Toast.LENGTH_SHORT
                 ).show();
             }
@@ -192,7 +214,6 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-
         if (webView != null && webView.canGoBack()) {
             webView.goBack();
         } else {
