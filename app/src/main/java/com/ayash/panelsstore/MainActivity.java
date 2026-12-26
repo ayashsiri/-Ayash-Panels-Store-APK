@@ -1,4 +1,3 @@
-
 package com.ayash.panelsstore;
 
 import android.app.Activity;
@@ -10,7 +9,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
-import android.view.View;
+import android.webkit.WebSettings;
 import android.graphics.Color;
 import android.widget.Toast;
 
@@ -32,10 +31,17 @@ public class MainActivity extends Activity {
         webView = new WebView(this);
         setContentView(webView);
 
-        webView.getSettings().setJavaScriptEnabled(true);
-        webView.getSettings().setDomStorageEnabled(true);
-        webView.getSettings().setSupportMultipleWindows(true);
-        webView.getSettings().setJavaScriptCanOpenWindowsAutomatically(true);
+        WebSettings settings = webView.getSettings();
+
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setSupportMultipleWindows(true);
+        settings.setJavaScriptCanOpenWindowsAutomatically(true);
+
+        // Disable zoom in/out and pinch zoom
+        settings.setSupportZoom(false);
+        settings.setBuiltInZoomControls(false);
+        settings.setDisplayZoomControls(false);
 
         webView.setWebViewClient(new WebViewClient() {
 
@@ -117,7 +123,6 @@ public class MainActivity extends Activity {
                 return false;
             }
 
-            // External links: YouTube, Telegram, Drive, etc.
             openExternalLink(url);
             return true;
         }
